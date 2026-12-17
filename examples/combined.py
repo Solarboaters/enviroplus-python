@@ -24,12 +24,13 @@ from pms5003 import ReadTimeoutError as pmsReadTimeoutError
 
 from enviroplus import gas
 
+logger = logging.getLogger(__name__)
 logging.basicConfig(
     format="%(asctime)s.%(msecs)03d %(levelname)-8s %(message)s",
     level=logging.INFO,
     datefmt="%Y-%m-%d %H:%M:%S")
 
-logging.info("""combined.py - Displays readings from all of Enviro plus' sensors
+logger.info("""combined.py - Displays readings from all of Enviro plus' sensors
 
 Press Ctrl+C to exit!
 
@@ -140,7 +141,7 @@ def display_text(variable, data, unit):
     colours = [(v - vmin + 1) / (vmax - vmin + 1) for v in values[variable]]
     # Format the variable name and value
     message = f"{variable[:4]}: {data:.1f} {unit}"
-    logging.info(message)
+    logger.info(message)
     draw.rectangle((0, 0, WIDTH, HEIGHT), (255, 255, 255))
     for i in range(len(colours)):
         # Convert the values to colours from red to blue
@@ -163,7 +164,7 @@ def save_data(idx, data):
     values[variable] = [*values[variable][1:], data]
     unit = units[idx]
     message = f"{variable[:4]}: {data:.1f} {unit}"
-    logging.info(message)
+    logger.info(message)
 
 
 # Displays all the text on the 0.96" LCD
@@ -276,7 +277,7 @@ def main():
                 try:
                     data = pms5003.read()
                 except (SerialTimeoutError, pmsReadTimeoutError):
-                    logging.warning("Failed to read PMS5003")
+                    logger.warning("Failed to read PMS5003")
                 else:
                     data = float(data.pm_ug_per_m3(1.0))
                     display_text(variables[mode], data, unit)
@@ -287,7 +288,7 @@ def main():
                 try:
                     data = pms5003.read()
                 except (SerialTimeoutError, pmsReadTimeoutError):
-                    logging.warning("Failed to read PMS5003")
+                    logger.warning("Failed to read PMS5003")
                 else:
                     data = float(data.pm_ug_per_m3(2.5))
                     display_text(variables[mode], data, unit)
@@ -298,7 +299,7 @@ def main():
                 try:
                     data = pms5003.read()
                 except (SerialTimeoutError, pmsReadTimeoutError):
-                    logging.warning("Failed to read PMS5003")
+                    logger.warning("Failed to read PMS5003")
                 else:
                     data = float(data.pm_ug_per_m3(10))
                     display_text(variables[mode], data, unit)
@@ -329,7 +330,7 @@ def main():
                 try:
                     pms_data = pms5003.read()
                 except (SerialTimeoutError, pmsReadTimeoutError):
-                    logging.warning("Failed to read PMS5003")
+                    logger.warning("Failed to read PMS5003")
                 else:
                     save_data(7, float(pms_data.pm_ug_per_m3(1.0)))
                     save_data(8, float(pms_data.pm_ug_per_m3(2.5)))

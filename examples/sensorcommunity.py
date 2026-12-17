@@ -12,12 +12,13 @@ from PIL import Image, ImageDraw, ImageFont
 from pms5003 import PMS5003, ChecksumMismatchError, ReadTimeoutError
 from smbus2 import SMBus
 
+logger = logging.getLogger(__name__)
 logging.basicConfig(
     format="%(asctime)s.%(msecs)03d %(levelname)-8s %(message)s",
     level=logging.INFO,
     datefmt="%Y-%m-%d %H:%M:%S")
 
-logging.info("""sensorcommunity.py - Reads temperature, pressure, humidity,
+logger.info("""sensorcommunity.py - Reads temperature, pressure, humidity,
 PM2.5, and PM10 from Enviro plus and sends data to Sensor.Community,
 the citizen science air quality project.
 
@@ -67,7 +68,7 @@ def read_values():
         values["P2"] = str(pm_values.pm_ug_per_m3(2.5))
         values["P1"] = str(pm_values.pm_ug_per_m3(10))
     except(ReadTimeoutError, ChecksumMismatchError):
-        logging.info("Failed to read PMS5003. Resetting and retrying.")
+        logger.info("Failed to read PMS5003. Resetting and retrying.")
         pms5003.reset()
         pm_values = pms5003.read()
         values["P2"] = str(pm_values.pm_ug_per_m3(2.5))
@@ -141,11 +142,11 @@ def send_to_sensorcommunity(values, id):
             timeout=5
         )
     except requests.exceptions.ConnectionError as e:
-        logging.warning(f"Sensor.Community PM Connection Error: {e}")
+        logger.warning(f"Sensor.Community PM Connection Error: {e}")
     except requests.exceptions.Timeout as e:
-        logging.warning(f"Sensor.Community PM Timeout Error: {e}")
+        logger.warning(f"Sensor.Community PM Timeout Error: {e}")
     except requests.exceptions.RequestException as e:
-        logging.warning(f"Sensor.Community PM Request Error: {e}")
+        logger.warning(f"Sensor.Community PM Request Error: {e}")
 
     try:
         resp_bmp = requests.post(
@@ -163,17 +164,17 @@ def send_to_sensorcommunity(values, id):
             timeout=5
         )
     except requests.exceptions.ConnectionError as e:
-        logging.warning(f"Sensor.Community Climate Connection Error: {e}")
+        logger.warning(f"Sensor.Community Climate Connection Error: {e}")
     except requests.exceptions.Timeout as e:
-        logging.warning(f"Sensor.Community Climate Timeout Error: {e}")
+        logger.warning(f"Sensor.Community Climate Timeout Error: {e}")
     except requests.exceptions.RequestException as e:
-        logging.warning(f"Sensor.Community Climate Request Error: {e}")
+        logger.warning(f"Sensor.Community Climate Request Error: {e}")
 
     if resp_pm is not None and resp_bmp is not None:
         if resp_pm.ok and resp_bmp.ok:
             return True
         else:
-            logging.warning(f"Sensor.Community Error. PM: {resp_pm.reason}, Climate: {resp_bmp.reason}")
+            logger.warning(f"Sensor.Community Error. PM: {resp_pm.reason}, Climate: {resp_bmp.reason}")
             return False
     else:
         return False
@@ -194,25 +195,32 @@ font_size = 16
 font = ImageFont.truetype(UserFont, font_size)
 
 # Log Raspberry Pi serial and Wi-Fi status
-logging.info(f"Raspberry Pi serial: {get_serial_number()}")
+logger.info(f"Raspberry Pi serial: {get_serial_number()}")
 wifi_status = "connected" if check_wifi() else "disconnected"
-logging.info(f"Wi-Fi: {wifi_status}\n")
+logger.info(f"Wi-Fi: {wifi_status}\n")
 
 time_since_update = 0
 update_time = time.time()
 
 # Main loop to read data, display, and send to Sensor.Community
+last_error = None
 while True:
     try:
         values = read_values()
         time_since_update = time.time() - update_time
         if time_since_update > 145:
-            logging.info(values)
+            logger.info(values)
             update_time = time.time()
             if send_to_sensorcommunity(values, id):
-                logging.info("Sensor.Community Response: OK")
+                logger.info("Sensor.Community Response: OK")
             else:
-                logging.warning("Sensor.Community Response: Failed")
+                logger.warning("Sensor.Community Response: Failed")
         display_status()
-    except Exception as e:  # noqa: PERF203
-        logging.warning(f"Main Loop Exception: {e}")
+    except Exception as exc:  # noqa: PERF203
+        # Avoid repeating the same traceback on every sensor read.
+        error = (type(exc), str(exc))
+        if error != last_error:
+            logger.exception("Sensor.Community update failed")
+        last_error = error
+    else:
+        last_error = None

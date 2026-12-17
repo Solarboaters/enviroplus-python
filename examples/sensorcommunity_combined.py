@@ -46,12 +46,13 @@ Press Ctrl+C to exit!
 
 """)
 
+logger = logging.getLogger(__name__)
 logging.basicConfig(
     format="%(asctime)s.%(msecs)03d %(levelname)-8s %(message)s",
     level=logging.INFO,
     datefmt="%Y-%m-%d %H:%M:%S")
 
-logging.info(""" """)
+logger.info(""" """)
 bus = SMBus(1)
 
 # Create BME280 instance
@@ -187,7 +188,7 @@ def save_data(idx, data):
     values_lcd[variable] = [*values_lcd[variable][1:], data]
     unit = units[idx]
     message = f"{variable[:4]}: {data:.1f} {unit}"
-    logging.info(message)
+    logger.info(message)
 
 
 # Displays data and text on the 0.96" LCD
@@ -201,7 +202,7 @@ def display_text(variable, data, unit):
                for v in values_lcd[variable]]
     # Format the variable name and value
     message = f"{variable[:4]}: {data:.1f} {unit}"
-    logging.info(message)
+    logger.info(message)
     draw.rectangle((0, 0, WIDTH, HEIGHT), (255, 255, 255))
     for i in range(len(colours)):
         # Convert the values to colours from red to blue
@@ -314,6 +315,7 @@ update_time = time.time()
 cpu_temps_len = float(len(cpu_temps))
 
 # Main loop to read data, display, and send to Sensor.Community
+last_error = None
 while True:
     try:
         curtime = time.time()
@@ -431,5 +433,11 @@ while True:
             save_data(8, float(raw_pm25))
             save_data(9, float(raw_pm10))
             display_everything()
-    except Exception as e:  # noqa: PERF203
-        print(e)
+    except Exception as exc:  # noqa: PERF203
+        # Avoid repeating the same traceback on every sensor read.
+        error = (type(exc), str(exc))
+        if error != last_error:
+            logger.exception("Sensor.Community update failed")
+        last_error = error
+    else:
+        last_error = None

@@ -6,6 +6,7 @@ Example run: python3 mqtt-all.py --broker 192.168.1.164 --topic enviro --usernam
 """
 
 import argparse
+import logging
 import ssl
 import time
 
@@ -35,6 +36,8 @@ try:
 except ImportError:
     from smbus import SMBus
 
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_MQTT_BROKER_IP = "localhost"
 DEFAULT_MQTT_BROKER_PORT = 1883
@@ -261,6 +264,7 @@ def main():
 
     # Main loop to read data, display, and send over mqtt
     mqtt_client.loop_start()
+    last_error = None
     while True:
         try:
             values = read_bme280(bme280)
@@ -274,8 +278,14 @@ def main():
                 print(values)
                 mqtt_client.publish(args.topic, json.dumps(values), retain=True)
                 display_status(disp, args.broker)
-        except Exception as e:  # noqa: PERF203
-            print(e)
+        except Exception as exc:  # noqa: PERF203
+            # Avoid repeating the same traceback on every sensor read.
+            error = (type(exc), str(exc))
+            if error != last_error:
+                logger.exception("MQTT update failed")
+            last_error = error
+        else:
+            last_error = None
 
 
 if __name__ == "__main__":

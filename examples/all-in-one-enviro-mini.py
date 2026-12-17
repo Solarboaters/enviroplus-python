@@ -21,12 +21,13 @@ from bme280 import BME280
 from fonts.ttf import RobotoMedium as UserFont
 from PIL import Image, ImageDraw, ImageFont
 
+logger = logging.getLogger(__name__)
 logging.basicConfig(
     format="%(asctime)s.%(msecs)03d %(levelname)-8s %(message)s",
     level=logging.INFO,
     datefmt="%Y-%m-%d %H:%M:%S")
 
-logging.info("""all-in-one.py - Displays readings from all of Enviro plus" sensors
+logger.info("""all-in-one.py - Displays readings from all of Enviro plus" sensors
 Press Ctrl+C to exit!
 """)
 
@@ -72,7 +73,7 @@ def display_text(variable, data, unit):
     colours = [(v - vmin + 1) / (vmax - vmin + 1) for v in values[variable]]
     # Format the variable name and value
     message = f"{variable[:4]}: {data:.1f} {unit}"
-    logging.info(message)
+    logger.info(message)
     draw.rectangle((0, 0, WIDTH, HEIGHT), (255, 255, 255))
     for i in range(len(colours)):
         # Convert the values to colours from red to blue

@@ -6,12 +6,13 @@ import time
 from bme280 import BME280
 from smbus2 import SMBus
 
+logger = logging.getLogger(__name__)
 logging.basicConfig(
     format="%(asctime)s.%(msecs)03d %(levelname)-8s %(message)s",
     level=logging.INFO,
     datefmt="%Y-%m-%d %H:%M:%S")
 
-logging.info("""weather.py - Print readings from the BME280 weather sensor.
+logger.info("""weather.py - Print readings from the BME280 weather sensor.
 
 Press Ctrl+C to exit!
 
@@ -24,7 +25,7 @@ while True:
     temperature = bme280.get_temperature()
     pressure = bme280.get_pressure()
     humidity = bme280.get_humidity()
-    logging.info(f"""Temperature: {temperature:05.2f} °C
+    logger.info(f"""Temperature: {temperature:05.2f} °C
 Pressure: {pressure:05.2f} hPa
 Relative humidity: {humidity:05.2f} %
 """)
